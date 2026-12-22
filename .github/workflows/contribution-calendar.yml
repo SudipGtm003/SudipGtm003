@@ -1,0 +1,69 @@
+name: Contribution calendar
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 0,6,12,18 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/contribution-calendar.yml']
+permissions:
+  contents: write
+concurrency: profile-calendar
+jobs:
+  calendar:
+    if: github.repository == 'SudipGtm003/SudipGtm003' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - name: Draw contribution counts
+        env:
+          GH_TOKEN: ${{ secrets.PROFILE_CALENDAR_READ }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, json, subprocess, pathlib
+          query = '''query {viewer{login contributionsCollection{contributionCalendar{
+            weeks{contributionDays{date contributionCount contributionLevel}}
+          }}}}'''
+          viewer=json.loads(subprocess.check_output(['gh','api','graphql','-f','query='+query]))['data']['viewer']
+          assert viewer['login']=='SudipGtm003'
+          weeks=viewer['contributionsCollection']['contributionCalendar']['weeks']
+          days={dt.date.fromisoformat(d['date']):d for w in weeks for d in w['contributionDays']}
+          total=sum(d['contributionCount'] for d in days.values())
+          if len(days)<360 or not total or abs((max(days)-dt.date.today()).days)>2:
+              raise SystemExit('Missing calendar data. Keeping previous chart.')
+          print(len(days),'days,',total,'contributions')
+          first=min(days)
+          start=first-dt.timedelta(days=(first.weekday()+1)%7)
+          levels=['NONE','FIRST_QUARTILE','SECOND_QUARTILE','THIRD_QUARTILE','FOURTH_QUARTILE']
+          for mode,fg,muted,border,palette in [
+              ('light','#1f2328','#59636e','#d1d9e0','#eff2f5 #aceebb #4ac26b #2da44e #116329'),
+              ('dark','#f0f6fc','#9198a1','#3d444d','#151b23 #033a16 #196c2e #2ea043 #56d364')]:
+              colors=palette.split()
+              width=62+14*((max(days)-start).days//7+1)
+              svg=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="198" viewBox="0 0 {width} 198" font-family="Arial,sans-serif" font-size="12" fill="{muted}">',
+                   f'<title>{total:,} contributions in the last year</title>',
+                   f'<text x="1" y="18" fill="{fg}" font-size="16">{total:,} contributions in the last year</text>',
+                   f'<rect x="1" y="32" width="{width-2}" height="165" rx="6" stroke="{border}" fill="none"/>']
+              def square(x,y,index):
+                  svg.append(f'<rect x="{x}" y="{y}" width="11" height="11" rx="2" fill="{colors[index]}" stroke="{fg}" stroke-opacity=".08"/>')
+              for row,label in [(1,'Mon'),(3,'Wed'),(5,'Fri')]:
+                  svg.append(f'<text x="11" y="{69+14*row}">{label}</text>')
+              for date,d in sorted(days.items()):
+                  week,row=divmod((date-start).days,7)
+                  x=46+14*week
+                  if date.day==1 and x<width-30:
+                      svg.append(f'<text x="{x}" y="51">{date:%b}</text>')
+                  square(x,59+row*14,levels.index(d['contributionLevel']))
+              svg.append(f'<text x="13" y="181">Updated {max(days):%d %b %Y}</text>')
+              svg.append(f'<text x="{width-152}" y="181">Less</text>')
+              for i in range(5): square(width-119+14*i,171,i)
+              svg.extend([f'<text x="{width-43}" y="181">More</text>','</svg>'])
+              pathlib.Path('calendar-'+mode+'.svg').write_text('\n'.join(svg)+'\n')
+          PY
+      - name: Save changed calendars
+        run: |
+          git add calendar-light.svg calendar-dark.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh contribution calendar'
+          git push
