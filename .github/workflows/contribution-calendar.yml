@@ -50,8 +50,19 @@ jobs:
                           raise SystemExit('Incomplete results. Keep previous graph.')
                       yield from data['items']
                       if page*100>=data['total_count']: break
+              # Count the owner's public default branches directly, even before search indexes them.
+              def pages(endpoint):
+                  for page in json.loads(subprocess.check_output(['gh','api','--paginate','--slurp',endpoint])):
+                      yield from page
+              for repo in pages('users/SudipGtm003/repos?type=owner&per_page=100'):
+                  if repo['private'] or repo['fork'] or not repo['size'] or (repo['pushed_at'] or '')<=since: continue
+                  url='repos/'+repo['full_name']+'/commits?author=SudipGtm003&per_page=100&since='+since
+                  for commit in pages(url):
+                      if (commit.get('author') or {}).get('login')!='SudipGtm003': continue
+                      stamp=commit['commit']['author']['date']
+                      if stamp>since: counts[dt.date.fromisoformat(stamp[:10])]+=1
               for item in search('commits','author-date:>'+since):
-                  if item['repository']['fork']: continue
+                  if item['repository']['fork'] or item['repository']['owner']['login']=='SudipGtm003': continue
                   counts[dt.date.fromisoformat(item['commit']['author']['date'][:10])]+=1
               for item in [*search('issues','is:issue created:>'+since), *search('issues','is:pr created:>'+since)]:
                   counts[dt.date.fromisoformat(item['created_at'][:10])]+=1
