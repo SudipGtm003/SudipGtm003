@@ -85,14 +85,16 @@ jobs:
               ('dark','#f0f6fc','#9198a1','#3d444d','#151b23 #033a16 #196c2e #2ea043 #56d364')]:
               colors=palette.split()
               width=62+14*((max(days)-start).days//7+1)
-              svg=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="198" viewBox="0 0 {width} 198" font-family="Arial,sans-serif" font-size="12" fill="{muted}">',
+              svg=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="660" viewBox="0 0 {width} 660" font-family="Arial,sans-serif" font-size="12" fill="{muted}">',
                    f'<title>{total:,} contributions in the last year</title>',
                    f'<text x="1" y="18" fill="{fg}" font-size="16">{total:,} contributions in the last year</text>',
-                   f'<rect x="1" y="32" width="{width-2}" height="165" rx="6" stroke="{border}" fill="none"/>']
+                   f'<rect x="1" y="32" width="{width-2}" height="323" rx="6" stroke="{border}" fill="none"/>']
               def square(x,y,index):
                   svg.append(f'<rect x="{x}" y="{y}" width="11" height="11" rx="2" fill="{colors[index]}" stroke="{fg}" stroke-opacity=".08"/>')
               for row,label in [(1,'Mon'),(3,'Wed'),(5,'Fri')]:
                   svg.append(f'<text x="11" y="{69+14*row}">{label}</text>')
+              if min(days).day!=1 and (32-min(days).day)>18:
+                  label(46,51,min(days).strftime('%b'),12,muted)
               for date,d in sorted(days.items()):
                   week,row=divmod((date-start).days,7)
                   x=46+14*week
@@ -102,6 +104,46 @@ jobs:
               svg.append(f'<text x="13" y="181">Updated {max(days):%d %b %Y}</text>')
               svg.append(f'<text x="{width-152}" y="181">Less</text>')
               for i in range(5): square(width-119+14*i,171,i)
+              import calendar
+              def label(x,y,s,size=13,color=fg,weight=400,anchor='start'):
+                  svg.append(f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" font-weight="{weight}" text-anchor="{anchor}">{s}</text>')
+              def line(x,y,x2,y2):
+                  svg.append(f'<path d="M{x} {y}L{x2} {y2}" stroke="{border}"/>')
+              line(1,196,width-1,196)
+              mid=width//2
+              line(mid,212,mid,337)
+              label(18,225,'Activity overview',15)
+              values=[d['contributionCount'] for _,d in sorted(days.items())]
+              active=sum(bool(n) for n in values)
+              longest=streak=0
+              for n in values:
+                  streak=streak+1 if n else 0
+                  longest=max(longest,streak)
+              for i,(v,caption) in enumerate([(active,'Active days'),(streak,'Current streak'),(longest,'Longest streak')]):
+                  x=18+i*int((mid-20)/3)
+                  label(x,275,str(v),24,fg,600)
+                  label(x,301,caption,12,muted)
+              label(mid+20,225,'Contributions by weekday',14)
+              byday=[sum(d['contributionCount'] for date,d in days.items() if date.weekday()==i) for i in range(7)]
+              for i,n in enumerate(byday):
+                  x=mid+40+i*int((mid-42)/7)
+                  h=round(51*n/max(1,max(byday)))
+                  svg.append(f'<rect x="{x-12}" y="{309-h}" width="24" height="{h}" rx="3" fill="{colors[3]}"/>')
+                  label(x,304-h,str(n),11,muted,400,'middle')
+                  label(x,327,calendar.day_abbr[i],11,muted,400,'middle')
+              label(1,393,'Contribution activity',17)
+              end=max(days)
+              for i in range(3):
+                  y=432+i*80
+                  begin=end.replace(day=1)
+                  count=sum(d['contributionCount'] for day,d in days.items() if begin<=day<=end)
+                  label(1,y,begin.strftime('%B %Y'),13,fg,600)
+                  line(124,y-4,width-2,y-4)
+                  line(16,y+10,16,y+57)
+                  svg.append(f'<circle cx="16" cy="{y+33}" r="15" fill="{colors[0]}"/><path d="M12 {y+32}v-3a4 4 0 0 1 8 0v3 M10 {y+32}h12v8h-12z" stroke="{muted}" stroke-width="1.5" fill="none"/>')
+                  label(45,y+38,f'{count:,} contributions · Activity details hidden',14,muted)
+                  label(width-4,y+38,f'{begin:%b} 1 – {end:%b} {end.day}',12,muted,400,'end')
+                  end=begin-dt.timedelta(days=1)
               svg.extend([f'<text x="{width-43}" y="181">More</text>','</svg>'])
               pathlib.Path('calendar-'+mode+'.svg').write_text('\n'.join(svg)+'\n')
           PY
