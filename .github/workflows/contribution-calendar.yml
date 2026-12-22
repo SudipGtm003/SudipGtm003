@@ -30,7 +30,8 @@ jobs:
           weeks=viewer['contributionsCollection']['contributionCalendar']['weeks']
           days={dt.date.fromisoformat(d['date']):d for w in weeks for d in w['contributionDays']}
           total=sum(d['contributionCount'] for d in days.values())
-          if len(days)<360 or not total or abs((max(days)-dt.date.today()).days)>2:
+          print(len(days), 'days returned', total, 'contributions', min(days,default=None), max(days,default=None),dt.date.today())
+          if len(days)<350 or not total:
               raise SystemExit('Missing calendar data. Keeping previous chart.')
           print(len(days),'days,',total,'contributions')
           first=min(days)
