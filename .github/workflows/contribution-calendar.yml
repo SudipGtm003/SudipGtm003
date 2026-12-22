@@ -53,7 +53,7 @@ jobs:
               for item in search('commits','author-date:>'+since):
                   if item['repository']['fork']: continue
                   counts[dt.date.fromisoformat(item['commit']['author']['date'][:10])]+=1
-              for item in search('issues','created:>'+since):
+              for item in [*search('issues','is:issue created:>'+since), *search('issues','is:pr created:>'+since)]:
                   counts[dt.date.fromisoformat(item['created_at'][:10])]+=1
               first=today-dt.timedelta(days=365)
               first-=dt.timedelta(days=(first.weekday()+1)%7)
