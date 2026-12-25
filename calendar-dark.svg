@@ -386,7 +386,8 @@
 <rect x="774" y="87" width="11" height="11" rx="2" fill="#56d364" stroke="#f0f6fc" stroke-opacity=".08"/>
 <rect x="774" y="101" width="11" height="11" rx="2" fill="#033a16" stroke="#f0f6fc" stroke-opacity=".08"/>
 <rect x="774" y="115" width="11" height="11" rx="2" fill="#151b23" stroke="#f0f6fc" stroke-opacity=".08"/>
-<text x="13" y="181">Updated 24 Dec 2026</text>
+<rect x="774" y="129" width="11" height="11" rx="2" fill="#151b23" stroke="#f0f6fc" stroke-opacity=".08"/>
+<text x="13" y="181">Updated 25 Dec 2026</text>
 <text x="652" y="181">Less</text>
 <rect x="685" y="171" width="11" height="11" rx="2" fill="#151b23" stroke="#f0f6fc" stroke-opacity=".08"/>
 <rect x="699" y="171" width="11" height="11" rx="2" fill="#033a16" stroke="#f0f6fc" stroke-opacity=".08"/>
@@ -430,7 +431,7 @@
 <path d="M16 442L16 489" stroke="#3d444d"/>
 <circle cx="16" cy="465" r="15" fill="#151b23"/><path d="M12 464v-3a4 4 0 0 1 8 0v3 M10 464h12v8h-12z" stroke="#9198a1" stroke-width="1.5" fill="none"/>
 <text x="45" y="470" font-size="14" fill="#9198a1" font-weight="400" text-anchor="start">101 contributions · Activity details hidden</text>
-<text x="800" y="470" font-size="12" fill="#9198a1" font-weight="400" text-anchor="end">Dec 1 – Dec 24</text>
+<text x="800" y="470" font-size="12" fill="#9198a1" font-weight="400" text-anchor="end">Dec 1 – Dec 25</text>
 <text x="1" y="512" font-size="13" fill="#f0f6fc" font-weight="600" text-anchor="start">November 2026</text>
 <path d="M124 508L802 508" stroke="#3d444d"/>
 <path d="M16 522L16 569" stroke="#3d444d"/>
